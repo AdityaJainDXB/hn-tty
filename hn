@@ -49,7 +49,7 @@ echo "$BOLD$n. $title$RESET $DIM($host)$RESET"
 else
 echo "$BOLD$n. $title$RESET"
 fi
-echo "   $ORANGE$score pts$RESET by $by · $(ago "$time") · $comments comments · ${DIM}id $id$RESET"
+echo "   $ORANGE$score pts$RESET by $by · $DIM$(ago "$time")$RESET · $comments comments · ${DIM}id $id$RESET"
 echo
 n=$((n + 1))
 done
@@ -58,7 +58,7 @@ done
 print_comment(){
     local c
     c=$(curl -s "$API/item/$1.json")
-
+    [[ $(echo "$c" | jq -r '.deleted // .deleted //false') == "true" ]] && return
     local by text time
     by=$(echo "$c" | jq -r '.by // "[deleted]"')
     text=$(echo "$c" | jq -r '.text // ""')
