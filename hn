@@ -42,9 +42,27 @@ echo
 n=$((n + 1))
 done
 }
+read_story(){
+    local story
+    story=$(curl -s "$API/item/$1.json")
+
+    title=$(echo "$story" | jq -r '.title')
+    url=$(echo "$story" | jq -r '.url // ""')
+        text=$(echo "$story" | jq -r '.text // ""')
+
+    echo "$BOLD$title$RESET"
+    [[ -n $url ]] && echo "$DIM$url$RESET"
+    echo
+        [[ -n $text ]] && echo "$text"
+}
+
+
 case "$1" in
     top|new|best|ask|show)
     list_stories "${2:-10}" "$1"
+    ;;
+    read)
+    read_story "$2"
     ;;
     "")
     list_stories 10 top
