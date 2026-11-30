@@ -7,7 +7,9 @@ ORANGE=$'\e[38;5;205m'
 RESET=$'\e[0m'
 
 list_stories(){
-ids=$(curl -s "$API/topstories.json" | jq '.[0:10][]')
+    local count=${1:-10}
+    
+ids=$(curl -s "$API/topstories.json" | jq ".[0:$count][]")
 
 ago(){
       local secs=$(( $(date +%s) - $1 ))
@@ -39,4 +41,4 @@ echo
 n=$((n + 1))
 done
 }
-list_stories
+list_stories "$1"
