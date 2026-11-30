@@ -8,8 +8,9 @@ RESET=$'\e[0m'
 
 list_stories(){
     local count=${1:-10}
+    local feed=${2:-top}
     
-ids=$(curl -s "$API/topstories.json" | jq ".[0:$count][]")
+ids=$(curl -s "$API/${feed}stories.json" | jq ".[0:$count][]")
 
 ago(){
       local secs=$(( $(date +%s) - $1 ))
@@ -41,4 +42,15 @@ echo
 n=$((n + 1))
 done
 }
-list_stories "$1"
+case "$1" in
+    top|new|best|ask|show)
+    list_stories "${2:-10}" "$1"
+    ;;
+    "")
+    list_stories 10 top
+    ;;
+    *)
+    echo "uknown command: $1"
+    exit 1
+    ;;
+esac
