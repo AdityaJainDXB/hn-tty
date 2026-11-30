@@ -16,13 +16,6 @@ clean_html(){
         -e 's/&lt;/</g' \
         -e 's/&amp;/\&/g'
 }
-
-list_stories(){
-    local count=${1:-10}
-    local feed=${2:-top}
-    
-ids=$(curl -s "$API/${feed}stories.json" | jq ".[0:$count][]")
-
 ago(){
       local secs=$(( $(date +%s) - $1 ))
     if ((secs <3600)); then echo "$((secs/60))m ago"
@@ -30,6 +23,14 @@ ago(){
     else  echo "$((secs/86400))d ago"
     fi
 }
+
+list_stories(){
+    local count=${1:-10}
+    local feed=${2:-top}
+    
+ids=$(curl -s "$API/${feed}stories.json" | jq ".[0:$count][]")
+
+
 
 
 n=1
@@ -53,6 +54,21 @@ echo
 n=$((n + 1))
 done
 }
+
+print_comment(){
+    local c
+    c=$(curl -s "$API/item/$1.json")
+
+    local by text time
+    by=$(echo "$c" | jq -r '.by // "[deleted]"')
+    text=$(echo "$c" | jq -r '.text // ""')
+    time=$(echo "$c" | jq -r '.time')
+
+    echo "$ORANGE$by$RESET $DIM$(ago "$time")$RESET"
+    echo "$text" | clean_html
+    echo
+}
+
 read_story(){
     local story
     story=$(curl -s "$API/item/$1.json")
@@ -65,6 +81,13 @@ read_story(){
     [[ -n $url ]] && echo "$DIM$url$RESET"
     echo
         [[ -n $text ]] && echo "$text" | clean_html
+
+    echo
+    echo "${BOLD}Comments:$RESET"
+    echo
+    for kid in $(echo "$story" | jq '.kids[]?'); do
+        print_comment "$kid"
+    done
 }
 
 
