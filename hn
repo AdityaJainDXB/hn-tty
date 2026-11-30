@@ -6,6 +6,7 @@ DIM=$'\e[2m'
 ORANGE=$'\e[38;5;205m'
 RESET=$'\e[0m'
 
+list_stories(){
 ids=$(curl -s "$API/topstories.json" | jq '.[0:10][]')
 
 ago(){
@@ -29,7 +30,6 @@ comments=$(echo "$story" | jq -r '.descendants // 0')
 time=$(echo "$story" | jq -r '.time')
 host=$(echo "$story" | jq -r '.url // "" | sub("^https?://(www\\.)?"; "") | sub("/.*"; "")')
 if [[ -n $host ]]; then
-
 echo "$BOLD$n. $title$RESET $DIM($host)$RESET"
 else
 echo "$BOLD$n. $title$RESET"
@@ -38,3 +38,5 @@ echo "   $ORANGE$score pts$RESET by $by · $(ago "$time") · $comments comments"
 echo
 n=$((n + 1))
 done
+}
+list_stories
