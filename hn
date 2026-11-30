@@ -1,0 +1,14 @@
+#/usr?bin?env bash
+
+API="https://hacker-news.firebaseio.com/v0"
+
+id=$(curl -s "$API/topstories.json" | jq '.[0]')
+
+story=$(curl -s "$API/item/$id.json")
+
+title=$(echo "$story" | jq -r '.title')
+score=$(echo "$story" | jq -r '.score')
+by=$(echo "$story" | jq -r '.by')
+
+echo "$score points by $by"
+echo "$title"
