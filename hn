@@ -1,8 +1,20 @@
 #!/usr/bin/env bash  
 
 API="https://hacker-news.firebaseio.com/v0"
+BOLD=$'\e[1m'
+DIM=$'\e[2m'
+ORANGE=$'\e[38;5;205m'
+RESET=$'\e[0m'
 
 ids=$(curl -s "$API/topstories.json" | jq '.[0:10][]')
+
+ago(){
+      local secs=$(( $(date +%s) - $1 ))
+    if ((secs <3600)); then echo "$((secs/60))m ago"
+    elif (( secs <86400 )); then echo "$((secs/3600))h ago"
+    else  echo "$((secs/86400))d ago"
+    fi
+}
 
 n=1
 for id in $ids; do
@@ -13,8 +25,10 @@ title=$(echo "$story" | jq -r '.title')
 score=$(echo "$story" | jq -r '.score')
 by=$(echo "$story" | jq -r '.by')
 comments=$(echo "$story" | jq -r '.descendants // 0')
-echo "$n. $title"
-echo "$score pts by $by | $comments comments"
+time=$(echo "$story" | jq -r '.time')
+host=$(echo "$story" | jq -r '.url // "" | sub("^https?://(www\\.)?"; "") | sub("/.*"; "")')
+echo "$BOLD$n. $title$RESET $DIM($host)$RESET"
+echo "   $ORANGE$score pts$RESET by $by · $(ago "$time") · $comments comments"
 echo
 n=$((n + 1))
 done
