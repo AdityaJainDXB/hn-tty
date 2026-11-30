@@ -56,17 +56,24 @@ done
 }
 
 print_comment(){
+    local depth=${2:-0}
+    local pad
+    pad=$(printf '%*s' $((depth * 4)) '')
     local c
     c=$(curl -s "$API/item/$1.json")
-    [[ $(echo "$c" | jq -r '.deleted // .deleted //false') == "true" ]] && return
-    local by text time
+       [[ $(echo "$c" | jq -r '.dead // .deleted // false') == "true" ]] && return
+    local by text time kid
     by=$(echo "$c" | jq -r '.by // "[deleted]"')
     text=$(echo "$c" | jq -r '.text // ""')
     time=$(echo "$c" | jq -r '.time')
 
-    echo "$ORANGE$by$RESET $DIM$(ago "$time")$RESET"
-    echo "$text" | clean_html
+        echo "$pad$ORANGE$by$RESET $DIM$(ago "$time")$RESET"
+    echo "$text" | clean_html | sed "s/^/$pad/"
     echo
+
+    for kid in $(echo "$c" | jq '.kids[]?'); do
+        print_comment "$kid" $((depth + 1))
+    done
 }
 
 read_story(){
