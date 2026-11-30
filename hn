@@ -6,6 +6,17 @@ DIM=$'\e[2m'
 ORANGE=$'\e[38;5;205m'
 RESET=$'\e[0m'
 
+clean_html(){
+    sed -e 's/<p>/\n\n/g' \
+        -e 's/<[^>]*>//g' \
+        -e "s/&#x27;/'/g" \
+        -e 's/&quot;/"/g' \
+        -e 's/&gt;/>/g' \
+        -e 's/&#x2F;/\//g' \
+        -e 's/&lt;/</g' \
+        -e 's/&amp;/\&/g'
+}
+
 list_stories(){
     local count=${1:-10}
     local feed=${2:-top}
@@ -53,7 +64,7 @@ read_story(){
     echo "$BOLD$title$RESET"
     [[ -n $url ]] && echo "$DIM$url$RESET"
     echo
-        [[ -n $text ]] && echo "$text"
+        [[ -n $text ]] && echo "$text" | clean_html
 }
 
 
