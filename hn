@@ -5,6 +5,7 @@ BOLD=$'\e[1m'
 DIM=$'\e[2m'
 ORANGE=$'\e[38;5;205m'
 RESET=$'\e[0m'
+INV=$'\e[7m'
 
 clean_html(){
     sed -e 's/<p>/\n\n/g' \
@@ -24,14 +25,31 @@ ago(){
     fi
 }
 
+draw_list(){
+    clear
+    for i in "${!lines1[@]}"; do
+        if (( i == sel )); then
+            echo "$INV${lines1[i]}$RESET"
+        
+        else
+            echo "$BOLD${lines1[i]}$RESET"
+        fi
+        echo "${lines2[i]}"
+        echo
+    done
+}
+
+
+
 list_stories(){
     local count=${1:-10}
     local feed=${2:-top}
  
 ids=$(curl -s "$API/${feed}stories.json" | jq ".[0:$count][]")
 id_list=($ids)
-
-
+lines1=()
+lines2=()
+sel=0
 
 n=1
 for id in $ids; do
@@ -44,20 +62,28 @@ by=$(echo "$story" | jq -r '.by')
 comments=$(echo "$story" | jq -r '.descendants // 0')
 time=$(echo "$story" | jq -r '.time')
 host=$(echo "$story" | jq -r '.url // "" | sub("^https?://(www\\.)?"; "") | sub("/.*"; "")')
-if [[ -n $host ]]; then
-echo "$BOLD$n. $title$RESET $DIM($host)$RESET"
+if [[ -n $host  ]]; then
+lines1+=("$n. $title $DIM($host)$RESET")
 else
-echo "$BOLD$n. $title$RESET"
+lines1+=("$n. $title")
 fi
-echo "   $ORANGE$score pts$RESET by $by · $DIM$(ago "$time")$RESET · $comments comments · ${DIM}id $id$RESET"
-echo
+lines2+=("   $ORANGE$score pts$RESET by $by · $DIM$(ago "$time")$RESET · $comments comments")
 n=$((n + 1))
 done
+draw_list
 while true; do
-read -rp "Open which story? (number, or Enter to quit): " choice
-[[ -z $choice ]] && return
-read_story "${id_list[choice - 1]}"
-done
+    draw_list
+    IFS= read -rsn1 key
+    if [[ $key == $'\e' ]]; then
+        read -rsn2 key
+    fi
+    case $key in
+        '[A' |k) ((sel > 0)) && ((sel--)) ;;
+         '[B'|j) ((sel < count - 1)) && ((sel++)) ;;
+        '') read_story "${id_list[sel]}" ;;
+        q) return ;;
+        esac
+    done
 }
 
 print_comment(){
