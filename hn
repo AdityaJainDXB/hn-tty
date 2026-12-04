@@ -8,6 +8,7 @@ RESET=$'\e[0m'
 INV=$'\e[7m'
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
+COLS=$(tput cols)
 
 clean_html(){
     sed -e 's/<p>/\n\n/g' \
@@ -105,7 +106,8 @@ print_comment(){
     local pad
     pad=$(printf '%*s' $((depth * 4)) '')
     local c
-    c=$(curl -s "$API/item/$1.json")
+        [[ -f "$TMP/$1.json" ]] || curl -s "$API/item/$1.json" > "$TMP/$1.json"
+    c=$(cat "$TMP/$1.json")
        [[ $(echo "$c" | jq -r '.dead // .deleted // false') == "true" ]] && return
     local by text time kid
     by=$(echo "$c" | jq -r '.by // "[deleted]"')
@@ -113,9 +115,13 @@ print_comment(){
     time=$(echo "$c" | jq -r '.time')
 
         echo "$pad$ORANGE$by$RESET $DIM$(ago "$time")$RESET"
-    echo "$text" | clean_html | sed "s/^/$pad/"
+       echo "$text" | clean_html | fold -s -w $(( COLS - depth * 4 - 2 )) | sed "s/^/$pad  /"
     echo
-
+    for kid in $(echo "$c" | jq '.kids[]?'); do
+        curl -s "$API/item/$kid.json" > "$TMP/$kid.json" &
+    done
+    wait
+    
     for kid in $(echo "$c" | jq '.kids[]?'); do
         print_comment "$kid" $((depth + 1))
     done
@@ -124,6 +130,7 @@ print_comment(){
 read_story(){
     local story
     story=$(curl -s "$API/item/$1.json")
+    echo "Loading Comments..."
     { 
 
     title=$(echo "$story" | jq -r '.title')
@@ -140,10 +147,15 @@ read_story(){
     echo
     echo "${BOLD}Comments:$RESET"
     echo
+        for kid in $(echo "$story" | jq '.kids[]?'); do
+        curl -s "$API/item/$kid.json" > "$TMP/$kid.json" &
+    done
+    wait
     for kid in $(echo "$story" | jq '.kids[]?'); do
         print_comment "$kid"
     done
-    } | less -R
+    } > "$TMP/story.txt"
+    less -R "$TMP/story.txt"
 }
 
 
