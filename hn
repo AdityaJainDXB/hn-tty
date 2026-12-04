@@ -45,14 +45,16 @@ list_stories(){
     local count=${1:-10}
     local feed=${2:-top}
  
-ids=$(curl -s "$API/${feed}stories.json" | jq ".[0:$count][]")
+load_page(){
+    start=$((page * count))
+    ids=$(curl -s "$API/${feed}stories.json" | jq ".[$start:$((start + count))][]")
 id_list=($ids)
 lines1=()
 lines2=()
 url_list=()
 sel=0
 
-n=1
+n=$((start +1))
 for id in $ids; do
 
 story=$(curl -s "$API/item/$id.json")
@@ -72,7 +74,9 @@ fi
 lines2+=("   $ORANGE$score pts$RESET by $by · $DIM$(ago "$time")$RESET · $comments comments")
 n=$((n + 1))
 done
-draw_list
+}
+page=0
+load_page
 while true; do
     draw_list
     IFS= read -rsn1 key
@@ -84,6 +88,8 @@ while true; do
          '[B'|j) ((sel < count - 1)) && ((sel++)) ;;
         '') read_story "${id_list[sel]}" ;;
                o) open "${url_list[sel]:-https://news.ycombinator.com/item?id=${id_list[sel]}}" ;;
+        n) ((page++)); load_page ;;
+        p) ((page > 0)) && { ((page--)); load_page;} ;;
         q) return ;;
         esac
     done
