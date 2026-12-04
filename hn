@@ -6,6 +6,8 @@ DIM=$'\e[2m'
 ORANGE=$'\e[38;5;205m'
 RESET=$'\e[0m'
 INV=$'\e[7m'
+TMP=$(mktemp -d)
+trap 'rm -rf "$TMP"' EXIT
 
 clean_html(){
     sed -e 's/<p>/\n\n/g' \
@@ -53,11 +55,14 @@ lines1=()
 lines2=()
 url_list=()
 sel=0
-
+for id in $ids; do
+    curl -s "$API/item/$id.json" > "$TMP/$id.json" &
+done
+wait
 n=$((start +1))
 for id in $ids; do
 
-story=$(curl -s "$API/item/$id.json")
+story=$(cat "$TMP/$id.json")
 
 title=$(echo "$story" | jq -r '.title')
 score=$(echo "$story" | jq -r '.score')
