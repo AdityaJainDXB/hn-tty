@@ -27,9 +27,9 @@ ago(){
 list_stories(){
     local count=${1:-10}
     local feed=${2:-top}
-    
+ 
 ids=$(curl -s "$API/${feed}stories.json" | jq ".[0:$count][]")
-
+id_list=($ids)
 
 
 
@@ -53,6 +53,9 @@ echo "   $ORANGE$score pts$RESET by $by · $DIM$(ago "$time")$RESET · $comments
 echo
 n=$((n + 1))
 done
+read -rp "Open which story? (number, or Enter to quit): " choice
+[[ -z $choice ]] && return
+read_story "${id_list[choice - 1]}"
 }
 
 print_comment(){
@@ -79,11 +82,14 @@ print_comment(){
 read_story(){
     local story
     story=$(curl -s "$API/item/$1.json")
+    { 
 
     title=$(echo "$story" | jq -r '.title')
     url=$(echo "$story" | jq -r '.url // ""')
         text=$(echo "$story" | jq -r '.text // ""')
-
+    
+    
+    
     echo "$BOLD$title$RESET"
     [[ -n $url ]] && echo "$DIM$url$RESET"
     echo
@@ -95,6 +101,7 @@ read_story(){
     for kid in $(echo "$story" | jq '.kids[]?'); do
         print_comment "$kid"
     done
+    } | less -R
 }
 
 
