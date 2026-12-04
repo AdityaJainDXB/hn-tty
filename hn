@@ -203,6 +203,19 @@ case "$1" in
     user)
     show_user "$2"
     ;;
+    -h |help)
+    echo "hn - Hacker News in your terminal"
+    echo
+    echo "  hn                    browse top stories"
+    echo "  hn <feed> [n]         feed: top, new, best, ask, show"
+    echo "  hn search <query>     search all of HN"
+    echo "  hn read <id>          read one story and its comments"
+    echo "  hn user <username>    show a user's profile and karma"
+    echo "  hn -h                 show this help"
+    echo
+    echo " keys: ↑/↓ or j/k move · enter read · o open link · n/p page · q quit"
+    ;;
+    
     read)
     read_story "$2"
     ;;
@@ -210,7 +223,7 @@ case "$1" in
     list_stories 10 top
     ;;
     *)
-    echo "uknown command: $1"
+    echo "unknown command: $1"
     exit 1
     ;;
 esac
