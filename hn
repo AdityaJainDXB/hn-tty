@@ -53,9 +53,11 @@ echo "   $ORANGE$score pts$RESET by $by · $DIM$(ago "$time")$RESET · $comments
 echo
 n=$((n + 1))
 done
+while true; do
 read -rp "Open which story? (number, or Enter to quit): " choice
 [[ -z $choice ]] && return
 read_story "${id_list[choice - 1]}"
+done
 }
 
 print_comment(){
