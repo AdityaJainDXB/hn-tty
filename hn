@@ -8,7 +8,7 @@ RESET=$'\e[0m'
 INV=$'\e[7m'
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
-COLS=$(tput cols)
+COLS=$(tput cols 2>/dev/null || echo 80)
 
 clean_html(){
     sed -e 's/<p>/\n\n/g' \
@@ -90,15 +90,15 @@ page=0
 load_page
 while true; do
     draw_list
-    IFS= read -rsn1 key
+      IFS= read -rsn1 key || return
     if [[ $key == $'\e' ]]; then
         read -rsn2 key
     fi
     case $key in
         '[A' |k) ((sel > 0)) && ((sel--)) ;;
-         '[B'|j) ((sel < count - 1)) && ((sel++)) ;;
+                  '[B'|j) ((sel < ${#lines1[@]} - 1)) && ((sel++)) ;;
         '') read_story "${id_list[sel]}" ;;
-               o) open "${url_list[sel]:-https://news.ycombinator.com/item?id=${id_list[sel]}}" ;;
+                      o) u="${url_list[sel]:-https://news.ycombinator.com/item?id=${id_list[sel]}}"; command -v open >/dev/null && open "$u" || xdg-open "$u" ;;
         n) ((page++)); load_page ;;
         p) ((page > 0)) && { ((page--)); load_page;} ;;
         q) return ;;
@@ -186,7 +186,7 @@ read_story(){
         print_comment "$kid"
     done
     } > "$TMP/story.txt"
-    less -R "$TMP/story.txt"
+       less -R -P "q to go back" "$TMP/story.txt"
 }
 
 
