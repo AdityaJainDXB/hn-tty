@@ -24,7 +24,8 @@ ago(){
       local secs=$(( $(date +%s) - $1 ))
     if ((secs <3600)); then echo "$((secs/60))m ago"
     elif (( secs <86400 )); then echo "$((secs/3600))h ago"
-    else  echo "$((secs/86400))d ago"
+    elif ((secs <31536000)); then echo "$((secs/86400))d ago"
+    else echo "$((secs/31536000))y ago"
     fi
 }
 
@@ -50,7 +51,11 @@ list_stories(){
  
 load_page(){
     start=$((page * count))
-    ids=$(curl -s "$API/${feed}stories.json" | jq ".[$start:$((start + count))][]")
+        if [[ $feed == search ]]; then
+        ids=$(curl -s "https://hn.algolia.com/api/v1/search?query=$query&tags=story&hitsPerPage=$count&page=$page" | jq -r '.hits[].objectID')
+    else
+        ids=$(curl -s "$API/${feed}stories.json" | jq ".[$start:$((start + count))][]")
+    fi
 id_list=($ids)
 lines1=()
 lines2=()
@@ -106,6 +111,27 @@ search_stories(){
     results=$(curl -s "https://hn.algolia.com/api/v1/search?query=$q&tags=story&hitsPerPage=10")
     echo "$results" | jq -r '.hits[] | "\(.title)\n   \(.points) pts by \(.author) · \(.num_comments // 0) comments · id \(.objectID)\n"'
 }
+
+show_user(){
+    local u
+    u=$(curl -s "$API/user/$1.json")
+    if [[ $u == "null" ]]; then
+        echo "User not found"
+        return
+    fi
+    
+    echo "$BOLD$(echo "$u" | jq -r '.id')$RESET"
+    echo "$ORANGE$(echo "$u" | jq -r '.karma') karma$RESET · joined $(ago "$(echo "$u" | jq -r '.created')")"
+    echo "$(echo "$u" | jq -r '.submitted | length') posts and comments"
+    echo
+    echo "$u" | jq -r '.about // ""' | clean_html
+}
+
+
+
+
+
+
 print_comment(){
     local depth=${2:-0}
     local pad
@@ -168,9 +194,14 @@ case "$1" in
     top|new|best|ask|show)
     list_stories "${2:-10}" "$1"
     ;;
-    search)
+        search)
     shift
-    search_stories "$*"
+    query="$*"
+    query=${query// /%20}
+    list_stories 10 search
+    ;;
+    user)
+    show_user "$2"
     ;;
     read)
     read_story "$2"
