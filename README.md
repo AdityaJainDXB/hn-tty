@@ -4,6 +4,10 @@ A Hacker News client for the terminal, written in Bash. Browse the front page wi
 
 Built for Hack Club Bashed.
 
+
+<img width="555" height="549" alt="Screenshot 2026-12-04 at 9 49 24 PM" src="https://github.com/user-attachments/assets/8901b317-a668-4119-967d-8e1b27e1c7fb" />
+
+
 ## Install
 
 ```sh
